@@ -19,27 +19,40 @@ jobs:
         id: cache-deps
         uses: actions/cache@v4
         with:
-          path: C:\PrusaSlicer-deps
-          key: win-deps-2.9.7-${{ hashFiles('deps/**') }}
+          path: D:\deps
+          key: win-deps-rel-2.9.7-${{ hashFiles('deps/**') }}
 
-      - name: Build dependencies and PrusaSlicer
+      - name: Build Release dependencies only
+        if: steps.cache-deps.outputs.cache-hit != 'true'
         shell: cmd
         run: |
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
-          build_win.bat -d=C:\PrusaSlicer-deps -c=Release
+          mkdir D:\deps\build
+          cd D:\deps\build
+          cmake "%GITHUB_WORKSPACE%\deps" -G "Visual Studio 17 2022" -A x64 -DDESTDIR="D:\deps\destdir" -DDEP_DEBUG=OFF
+          cmake --build . --config Release --target deps -- /m:2
+
+      - name: Build PrusaSlicer Release
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          mkdir build
+          cd build
+          cmake .. -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="D:\deps\destdir\usr\local" -DSLIC3R_STATIC=ON -DSLIC3R_GTK=3 -DSLIC3R_PCH=OFF -DSLIC3R_BUILD_TESTS=OFF
+          cmake --build . --config Release --target PrusaSlicer -- /m:2
 
       - name: Package build
         shell: pwsh
         run: |
-          mkdir C:\release_pack
-          Copy-Item -Path "build\src\Release\*" -Destination "C:\release_pack" -Recurse
+          mkdir D:\release_pack
+          Copy-Item -Path "build\src\Release\*" -Destination "D:\release_pack" -Recurse
           if (Test-Path "resources") {
-            Copy-Item -Path "resources" -Destination "C:\release_pack\resources" -Recurse
+            Copy-Item -Path "resources" -Destination "D:\release_pack\resources" -Recurse
           }
 
       - name: Upload PrusaSlicer Artifact
         uses: actions/upload-artifact@v4
         with:
           name: PrusaSlicer-2.9.7-custom-win64
-          path: C:\release_pack\
+          path: D:\release_pack\
           retention-days: 14
