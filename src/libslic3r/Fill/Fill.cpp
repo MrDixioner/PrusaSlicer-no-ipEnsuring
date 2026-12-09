@@ -349,7 +349,8 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
     }
 
     // Use ipEnsuring pattern for all internal Solids.
-    {
+    /*
+	{
         for (size_t surface_fill_id = 0; surface_fill_id < surface_fills.size(); ++surface_fill_id)
             if (SurfaceFill &fill = surface_fills[surface_fill_id];
                     fill.surface.surface_type == stInternalSolid
@@ -357,7 +358,7 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
                 fill.params.pattern = ipEnsuring;
             }
     }
-
+	*/
     return surface_fills;
 }
 
